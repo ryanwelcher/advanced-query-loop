@@ -50,6 +50,7 @@ const ALL_CONTROLS = [
 	'post_meta_query',
 	'post_order',
 	'exclude_current_post',
+	'exclude_password_protected',
 	'include_posts',
 	'child_items_only',
 	'date_query_dynamic_range',
@@ -59,6 +60,21 @@ const ALL_CONTROLS = [
 	'enable_caching',
 	'query_id',
 ];
+
+/**
+ * Trailing "AQL: Extensions" panel for third-party SlotFills.
+ * Renders nothing when no fills are registered.
+ *
+ * @param {Object} props
+ * @param {Array}  props.fills Rendered fills to display.
+ * @return {Element|null} The panel, or null when empty.
+ */
+const ExtensionsPanel = ( { fills } ) =>
+	fills.length ? (
+		<PanelBody title={ __( 'AQL: Extensions', 'advanced-query-loop' ) }>
+			{ fills }
+		</PanelBody>
+	) : null;
 
 /**
  * Custom controls
@@ -125,19 +141,14 @@ const withAdvancedQueryControls = ( BlockEdit ) => ( props ) => {
 								<AQLControls.Slot
 									fillProps={ { ...propsWithControls } }
 								>
-									{ ( fills ) =>
-										legacyFills.length || fills.length ? (
-											<PanelBody
-												title={ __(
-													'AQL: Extensions',
-													'advanced-query-loop'
-												) }
-											>
-												{ legacyFills }
-												{ fills }
-											</PanelBody>
-										) : null
-									}
+									{ ( fills ) => (
+										<ExtensionsPanel
+											fills={ [
+												...legacyFills,
+												...fills,
+											] }
+										/>
+									) }
 								</AQLControls.Slot>
 							) }
 						</AQLLegacyControls.Slot>
@@ -150,18 +161,13 @@ const withAdvancedQueryControls = ( BlockEdit ) => ( props ) => {
 			<>
 				<BlockEdit { ...props } />
 				<InspectorControls>
-					<PanelBody
-						title={ __(
-							'Advanced Query Settings',
-							'advanced-query-loop'
-						) }
-					>
-						<AQLControlsInheritedQuery.Slot
-							fillProps={ { ...propsWithControls } }
-						/>
-					</PanelBody>
 					<OrderControls { ...propsWithControls } />
 					<AdvancedControls { ...propsWithControls } />
+					<AQLControlsInheritedQuery.Slot
+						fillProps={ { ...propsWithControls } }
+					>
+						{ ( fills ) => <ExtensionsPanel fills={ fills } /> }
+					</AQLControlsInheritedQuery.Slot>
 				</InspectorControls>
 			</>
 		);

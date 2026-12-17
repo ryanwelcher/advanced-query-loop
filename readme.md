@@ -30,7 +30,11 @@ Choose the posts you want to display manually or only the children of the curren
 
 #### Exclude current post
 
-Core's Query Loop block provides an **Exclude current** toggle as of WordPress 7.1, and AQL migrates its legacy `exclude_current` setting to it automatically. On older sites AQL still provides its own toggle.
+Core's Query Loop block provides an **Exclude current** toggle as of WordPress 7.1, and AQL migrates its legacy `exclude_current` setting to it when a block is edited. AQL still provides its own toggle on older sites, and for existing blocks that can't be migrated, such as those in synced patterns.
+
+#### Exclude password protected posts
+
+Remove password protected posts from the query results.
 
 #### Exclude posts list
 
@@ -100,7 +104,8 @@ add_filter(
 -   `'taxonomy_query_builder'`
 -   `'post_meta_query'`
 -   `'post_order'`
--   `'exclude_current_post'` (deprecated: no effect on WordPress 7.1+, where core's toggle is used)
+-   `'exclude_current_post'` (deprecated: only affects the legacy toggle, not core's toggle on WordPress 7.1+)
+-   `'exclude_password_protected'`
 -   `'exclude_posts'`
 -   `'include_posts'`
 -   `'child_items_only'`
