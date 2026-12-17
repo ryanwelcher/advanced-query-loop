@@ -134,3 +134,4 @@ function is_available(): bool {
  */
 \add_action( 'wp_abilities_api_categories_init', __NAMESPACE__ . '\\Query_Generator::register_category' );
 \add_action( 'wp_abilities_api_init', __NAMESPACE__ . '\\Query_Generator::register' );
+\add_action( 'wp_abilities_api_init', __NAMESPACE__ . '\\Site_Descriptor::register' );

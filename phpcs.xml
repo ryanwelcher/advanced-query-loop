@@ -3,6 +3,10 @@
     <description>A base ruleset that all other 10up rulesets should extend.</description>
 
 	<exclude-pattern>*/phpunit.xml*</exclude-pattern>
+
+	<!-- Test doubles: mixes functions/classes and mirrors core's camelCase AI API. -->
+	<exclude-pattern>*/tests/unit/mocks-ai.php</exclude-pattern>
+	<exclude-pattern>*/tests/unit/mocks-ai-dto.php</exclude-pattern>
 	<exclude-pattern>*/dist/*</exclude-pattern>
 	<exclude-pattern>*/languages/*</exclude-pattern>
 	<exclude-pattern>*/build/*</exclude-pattern>
