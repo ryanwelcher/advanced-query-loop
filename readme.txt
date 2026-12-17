@@ -86,7 +86,7 @@ Sort your content exactly how you want:
 * **Post ID**: Sort by post ID
 * **Comment Count**: Sort by engagement
 * **Included Posts**: Sort by post inclusion order
-* **Multi-property ordering**: Order by multiple properties (primary + secondary sort), including meta values; posts without the meta key sort last in descending order. Applies to non-inherited queries only
+* **Multi-property ordering**: Order by multiple properties (primary + secondary sort), including meta values; posts without the meta key sort last in descending order
 
 ==== ⚡ Performance Optimization ====
 
@@ -175,6 +175,7 @@ Advanced Query Loop is built with developers in mind:
 == Changelog ==
 = unreleased =
 * New: Dynamic placeholders for query values ({aql:current_post_id}, {aql:current_post_parent_id}, {aql:author_id}, {aql:user_id}, {aql:current_term_id}, {aql:current_date}, {aql:current_date_compact}, {aql:current_datetime}, {aql:current_time}, {aql:current_timestamp}, current year/month/day/hour/week, and dates 1 to 12 months in the past or future) with an editor picker, plus aql_resolve_placeholder / aql_placeholder_list filters for extenders. Props @roborourke for the date function idea in #158.
+* Inherited queries now support the full set of advanced controls — build meta, taxonomy, and date filters and custom ordering on top of an archive template's query without losing the archive context. When inheriting, setting the block's Items per page lower than the site's Settings → Reading "posts per page" value can cause deeper archive pages to 404, because WordPress evaluates the main query's pagination before the block runs.
 
 = 5.0.0 =
 * Bump Tested up to for WordPress 7.1.

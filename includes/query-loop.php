@@ -62,20 +62,26 @@ function build_placeholder_context( array $block_query, bool $inherited, bool $i
 			if ( isset( $parsed_block['attrs']['query']['inherit'] ) && true === $parsed_block['attrs']['query']['inherit'] ) {
 				global $wp_query;
 
+				$block_query = $parsed_block['attrs']['query'];
+
+				// These params override the inherited archive context (pinned post
+				// lists, post types, "current post" semantics that don't exist on an
+				// archive). Their controls are hidden in the editor's inherit mode
+				// (see INHERIT_EXCLUDED_CONTROLS in src/variations/controls.js), so
+				// strip any stale values saved before the block was switched to
+				// inherit.
+				unset( $block_query['include_posts'], $block_query['multiple_posts'], $block_query['exclude_current'] );
+
 				// Resolve dynamic placeholders before any processing.
 				$block_query = Placeholder_Resolver::resolve_params(
-					$parsed_block['attrs']['query'],
-					build_placeholder_context( $parsed_block['attrs']['query'], true )
+					$block_query,
+					build_placeholder_context( $block_query, true )
 				);
 
-				$query_args = array_merge(
-					$wp_query->query_vars,
-					array(
-						'posts_per_page' => $block_query['perPage'],
-						'order'          => $block_query['order'],
-						'orderby'        => $block_query['orderBy'],
-					)
-				);
+				// Layer all AQL params on top of the inherited query vars.
+				$qpg = new Query_Params_Generator( $wp_query->query_vars, $block_query );
+				$qpg->process_all();
+				$query_args = $qpg->get_inherited_query_args();
 
 				/**
 				 * Filter the query vars.
@@ -83,12 +89,12 @@ function build_placeholder_context( array $block_query, bool $inherited, bool $i
 				 * Allows filtering query params when the query is being inherited.
 				 *
 				 * @since 1.5
+				 * @since 6.0.0 Receives fully processed args for all AQL params,
+				 *             not just perPage/order/orderBy.
 				 *
 				 * @param array   $query_args  Arguments to be passed to WP_Query.
 				 * @param array   $block_query The query attribute retrieved from the block.
 				 * @param boolean $inherited   Whether the query is being inherited.
-				 *
-				 * @param array $filtered_query_args Final arguments list.
 				 */
 				$filtered_query_args = \apply_filters(
 					'aql_query_vars',
@@ -97,7 +103,7 @@ function build_placeholder_context( array $block_query, bool $inherited, bool $i
 					true,
 				);
 
-				$wp_query = new \WP_Query( array_filter( $filtered_query_args ) );
+				$wp_query = new \WP_Query( $filtered_query_args );
 			} else {
 				\add_filter(
 					'query_loop_block_query_vars',

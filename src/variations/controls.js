@@ -5,7 +5,7 @@
 import { addFilter } from '@wordpress/hooks';
 import { InspectorControls } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
-import { PanelBody } from '@wordpress/components';
+import { PanelBody, Notice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { createBlock } from '@wordpress/blocks';
 import { store as editorStore } from '@wordpress/editor';
@@ -58,6 +58,28 @@ const ALL_CONTROLS = [
 	'enable_caching',
 	'query_id',
 ];
+
+/**
+ * Controls hidden when the query is inherited: these override the archive
+ * context (post type, pinned post lists) and would recreate the very bug
+ * inherit mode exists to avoid. "Exclude current post" is also hidden
+ * because an archive has no "current post" — it falls back to the queried
+ * object ID, which on a taxonomy archive is a term ID, not a post ID.
+ */
+const INHERIT_EXCLUDED_CONTROLS = [
+	'additional_post_types',
+	'include_posts',
+	'exclude_current_post',
+];
+
+/**
+ * Archive templates whose preview can't match the front end, because the
+ * term, author, or date isn't known until the archive is visited. Core
+ * already filters the preview for templates tied to one category, tag, or
+ * post type (e.g. `category-news`), so those are left out.
+ */
+const GENERIC_ARCHIVE_TEMPLATE =
+	/^(archive|category|tag|date|(author|taxonomy)(-.+)?)$/;
 
 /**
  * Trailing "AQL: Extensions" panel for third-party SlotFills.
@@ -148,15 +170,39 @@ const withAdvancedQueryControls = ( BlockEdit ) => ( props ) => {
 				</>
 			);
 		}
-		// Add some controls if the inherit prop is true.
+		// When inheriting, expose the controls that layer onto the
+		// inherited query; hide the ones that would override its context.
+		const inheritProps = {
+			...propsWithControls,
+			allowedControls: allowedControlsArray.filter(
+				( control ) => ! INHERIT_EXCLUDED_CONTROLS.includes( control )
+			),
+		};
 		return (
 			<>
 				<BlockEdit { ...props } />
 				<InspectorControls>
-					<OrderControls { ...propsWithControls } />
-					<AdvancedControls { ...propsWithControls } />
+					{ GENERIC_ARCHIVE_TEMPLATE.test(
+						props.context?.templateSlug ?? ''
+					) && (
+						<PanelBody>
+							<Notice status="info" isDismissible={ false }>
+								{ __(
+									'The posts shown here are a sample. On your site, this block shows posts from the archive being visited, with these settings applied.',
+									'advanced-query-loop'
+								) }
+							</Notice>
+						</PanelBody>
+					) }
+					<PostParametersControls { ...inheritProps } />
+					<TaxonomyQueryGroupControls { ...inheritProps } />
+					<MetaQueryGroupControls { ...inheritProps } />
+					<DateQueryControls { ...inheritProps } />
+					<OrderControls { ...inheritProps } />
+					<PerformanceControls { ...inheritProps } />
+					<AdvancedControls { ...inheritProps } />
 					<AQLControlsInheritedQuery.Slot
-						fillProps={ { ...propsWithControls } }
+						fillProps={ { ...inheritProps } }
 					>
 						{ ( fills ) => <ExtensionsPanel fills={ fills } /> }
 					</AQLControlsInheritedQuery.Slot>
