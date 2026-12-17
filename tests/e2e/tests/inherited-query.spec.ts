@@ -131,10 +131,19 @@ test.describe( 'Inherited queries', () => {
 				 ).stylesheet
 		);
 
-		await admin.visitSiteEditor( {
-			postId: `${ theme }//category`,
-			postType: 'wp_template',
-			canvas: 'edit',
+		// Not admin.visitSiteEditor(): it waits up to 60s for a loading
+		// spinner that can be gone before it looks, outlasting the test.
+		await admin.visitAdminPage(
+			'site-editor.php',
+			new URLSearchParams( {
+				postId: `${ theme }//category`,
+				postType: 'wp_template',
+				canvas: 'edit',
+			} ).toString()
+		);
+		await editor.setPreferences( 'core/edit-site', {
+			welcomeGuide: false,
+			welcomeGuideTemplate: false,
 		} );
 		await editor.selectBlocks(
 			editor.canvas.getByRole( 'document', {
