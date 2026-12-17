@@ -32,6 +32,10 @@ Choose the posts you want to display manually or only the children of the curren
 
 Remove the current post from the query.
 
+#### Exclude password protected posts
+
+Remove password protected posts from the query results.
+
 #### Exclude posts list
 
 Curate a list of posts to exclude from the query.
@@ -61,7 +65,7 @@ Sort in ascending or descending order by:
 -   Random
 -   Title
 
-Order by multiple properties (primary + secondary sort), including meta values; posts without the meta key sort last in descending order. Multi-property ordering (the meta sort key and the secondary sort) applies to non-inherited queries only — when `Inherit query from template` is enabled, only the primary order and direction are used.
+Order by multiple properties (primary + secondary sort), including meta values; posts without the meta key sort last in descending order.
 
 #### Disable Pagination
 
@@ -70,6 +74,10 @@ Improve the performance of the query by disabling pagination.
 #### Enable Caching
 
 Store query results in a transient for one hour to reduce database load on subsequent page loads. The caching toggle is unavailable when the order is set to Random, and switching to Random order will clear any existing caching setting. Found in the **AQL: Performance** panel.
+
+#### Dynamic Placeholders
+
+Use values like Current Post ID, Current Post Parent ID, Author ID, Logged-in User ID, Current Term ID, Current Date, Current Date and Time, Current Time, Current Timestamp, the current year/month/day/hour/week, and dates 1, 3, 6, or 12 months in the past or future in meta queries: pick one from the Meta Value field's Insert dynamic value menu, or type values as usual. All dates use the site timezone, and a compact `YYYYMMDD` date is available for ACF date fields.
 
 ## Filtering the available controls
 
@@ -101,6 +109,7 @@ add_filter(
 -   `'post_meta_query'`
 -   `'post_order'`
 -   `'exclude_current_post'`
+-   `'exclude_password_protected'`
 -   `'exclude_posts'`
 -   `'include_posts'`
 -   `'child_items_only'`
@@ -116,6 +125,6 @@ Detailed instructions on how to extend AQL as well as an example are available [
 
 ## Changelog
 
-### 5.0.0
+### Unreleased
 
 - Inherited queries now support the full set of advanced controls — build meta, taxonomy, and date filters and custom ordering on top of an archive template's query without losing the archive context. When inheriting, setting the block's Items per page lower than the site's Settings → Reading "posts per page" value can cause deeper archive pages to 404, because WordPress evaluates the main query's pagination before the block runs.

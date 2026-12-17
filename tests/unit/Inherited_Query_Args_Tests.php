@@ -186,4 +186,35 @@ class Inherited_Query_Args_Tests extends TestCase {
 		$this->assertArrayNotHasKey( 'post__not_in', $args );
 		$this->assertSame( 'post', $args['post_type'] );
 	}
+
+	/**
+	 * WP_Query appends the archive's own term to the top level of tax_query,
+	 * so the block's relation must be nested under an outer AND. Otherwise an
+	 * OR relation would also apply to the archive term and let in posts from
+	 * outside the archive.
+	 */
+	public function test_or_tax_query_is_nested_under_and() {
+		$clause = array(
+			'taxonomy'         => 'post_tag',
+			'terms'            => array( 'a' ),
+			'include_children' => true,
+		);
+
+		$qpg = new Query_Params_Generator(
+			$this->inherited_vars(),
+			array(
+				'tax_query' => array(
+					'relation' => 'OR',
+					'queries'  => array( $clause, $clause ),
+				),
+			)
+		);
+		$qpg->process_all();
+		$tax_query = $qpg->get_inherited_query_args()['tax_query'];
+
+		$this->assertSame( array( 'relation', 0 ), array_keys( $tax_query ) );
+		$this->assertSame( 'AND', $tax_query['relation'] );
+		$this->assertSame( $qpg->get_query_args()['tax_query'], $tax_query[0] );
+		$this->assertSame( 'OR', $tax_query[0]['relation'] );
+	}
 }
