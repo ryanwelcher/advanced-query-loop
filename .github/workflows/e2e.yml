@@ -23,6 +23,7 @@ jobs:
                           - 'src/**'
                           - 'includes/**'
                           - 'tests/e2e/**'
+                          - '_blueprints/e2e-blueprint.json'
                           - 'index.php'
                           - 'package.json'
                           - 'package-lock.json'
