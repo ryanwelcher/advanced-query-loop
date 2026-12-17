@@ -201,6 +201,64 @@
 	}
 }
 
+.aql-placeholder-picker {
+	width: 560px;
+	max-width: calc(100vw - 48px);
+
+	&__groups {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+		gap: 0 8px;
+	}
+
+	&__heading {
+		margin: 12px 0 4px;
+		padding: 0 8px;
+		color: #757575;
+		font-size: 11px;
+		font-weight: 500;
+		text-transform: uppercase;
+	}
+
+	&__list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		li {
+			position: relative;
+			margin: 0;
+		}
+
+		.components-button {
+			width: 100%;
+			padding: 0 8px;
+			font-weight: 400;
+			text-align: start;
+			// Keep the focused value clear of the sticky description.
+			scroll-margin-bottom: 64px;
+		}
+	}
+
+	// Sticks to the bottom of the popover, over its 8px padding.
+	&__description {
+		position: sticky;
+		bottom: -8px;
+		margin: 8px -8px -8px;
+		padding: 8px 16px;
+		border-top: 1px solid #ddd;
+		background: #fff;
+		color: #757575;
+		font-size: 12px;
+		line-height: 1.4;
+	}
+
+	&__empty {
+		margin: 12px 8px 4px;
+		color: #757575;
+	}
+}
+
 .aql-placeholder-text-control {
 	display: flex;
 	flex-direction: column;

@@ -45,12 +45,12 @@ test.describe( 'Meta query builder modal', () => {
 			.fill( 'color' );
 		await page.keyboard.press( 'Enter' );
 
-		// The dynamic value menu still opens and inserts inside the modal.
+		// The dynamic value picker still opens and inserts inside the modal.
 		await dialog
 			.getByRole( 'button', { name: 'Insert dynamic value' } )
 			.click();
 		await page
-			.getByRole( 'menuitem', { name: /^Current Post ID/ } )
+			.getByRole( 'button', { name: 'Current Post ID', exact: true } )
 			.click();
 
 		let blocks = await editor.getBlocks();
