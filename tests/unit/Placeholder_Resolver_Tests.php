@@ -16,6 +16,7 @@ class Placeholder_Resolver_Tests extends TestCase {
 
 	protected function tearDown(): void {
 		$GLOBALS['aql_test_filters'] = array();
+		unset( $GLOBALS['aql_test_now'] );
 		parent::tearDown();
 	}
 
@@ -233,14 +234,6 @@ class Placeholder_Resolver_Tests extends TestCase {
 			'current_day'          => array( 'current_day', 'now', 'd' ),
 			'current_hour'         => array( 'current_hour', 'now', 'H' ),
 			'current_week'         => array( 'current_week', 'now', 'W' ),
-			'date_minus_1_month'   => array( 'date_minus_1_month', '-1 month', 'Y-m-d' ),
-			'date_minus_3_months'  => array( 'date_minus_3_months', '-3 months', 'Y-m-d' ),
-			'date_minus_6_months'  => array( 'date_minus_6_months', '-6 months', 'Y-m-d' ),
-			'date_minus_12_months' => array( 'date_minus_12_months', '-12 months', 'Y-m-d' ),
-			'date_plus_1_month'    => array( 'date_plus_1_month', '+1 month', 'Y-m-d' ),
-			'date_plus_3_months'   => array( 'date_plus_3_months', '+3 months', 'Y-m-d' ),
-			'date_plus_6_months'   => array( 'date_plus_6_months', '+6 months', 'Y-m-d' ),
-			'date_plus_12_months'  => array( 'date_plus_12_months', '+12 months', 'Y-m-d' ),
 		);
 	}
 
@@ -259,6 +252,53 @@ class Placeholder_Resolver_Tests extends TestCase {
 
 		// Computed the same way as the implementation to avoid midnight flakes.
 		$expected = gmdate( $format, strtotime( $modifier, time() ) );
+
+		$this->assertSame( $expected, $resolved['meta_value'] );
+	}
+
+	/**
+	 * Data provider: the site's current time, a month offset token, and the expected date.
+	 */
+	public function data_month_offset_tokens() {
+		return array(
+			'minus 1 mid-month'              => array( '2026-12-17 12:00:00', 'date_minus_1_month', '2026-11-17' ),
+			'minus 3 mid-month'              => array( '2026-12-17 12:00:00', 'date_minus_3_months', '2026-09-17' ),
+			'minus 6 mid-month'              => array( '2026-12-17 12:00:00', 'date_minus_6_months', '2026-06-17' ),
+			'minus 12 mid-month'             => array( '2026-12-17 12:00:00', 'date_minus_12_months', '2025-12-17' ),
+			'plus 1 mid-month'               => array( '2026-12-17 12:00:00', 'date_plus_1_month', '2027-01-17' ),
+			'plus 3 mid-month'               => array( '2026-12-17 12:00:00', 'date_plus_3_months', '2027-03-17' ),
+			'plus 6 mid-month'               => array( '2026-12-17 12:00:00', 'date_plus_6_months', '2027-06-17' ),
+			'plus 12 mid-month'              => array( '2026-12-17 12:00:00', 'date_plus_12_months', '2027-12-17' ),
+			'minus 1 into a 30-day month'    => array( '2026-12-31 23:59:59', 'date_minus_1_month', '2026-11-30' ),
+			'minus 1 into February'          => array( '2027-03-31 12:00:00', 'date_minus_1_month', '2027-02-28' ),
+			'minus 1 into a leap February'   => array( '2028-03-31 12:00:00', 'date_minus_1_month', '2028-02-29' ),
+			'minus 3 into a 30-day month'    => array( '2026-12-31 12:00:00', 'date_minus_3_months', '2026-09-30' ),
+			'minus 6 into February'          => array( '2026-08-31 12:00:00', 'date_minus_6_months', '2026-02-28' ),
+			'minus 12 from a leap day'       => array( '2028-02-29 12:00:00', 'date_minus_12_months', '2027-02-28' ),
+			'plus 1 into a 30-day month'     => array( '2026-08-31 12:00:00', 'date_plus_1_month', '2026-09-30' ),
+			'plus 3 into February'           => array( '2026-11-30 12:00:00', 'date_plus_3_months', '2027-02-28' ),
+			'plus 6 into February'           => array( '2026-08-31 12:00:00', 'date_plus_6_months', '2027-02-28' ),
+			'plus 12 from a leap day'        => array( '2028-02-29 12:00:00', 'date_plus_12_months', '2029-02-28' ),
+			'month end into a month as long' => array( '2026-12-31 12:00:00', 'date_plus_1_month', '2027-01-31' ),
+		);
+	}
+
+	/**
+	 * Month offsets land in the target month, on its last day when it is too short.
+	 *
+	 * @dataProvider data_month_offset_tokens
+	 *
+	 * @param string $now        The site's current time.
+	 * @param string $token_name The token name.
+	 * @param string $expected   The expected date.
+	 */
+	public function test_month_offset_tokens( $now, $token_name, $expected ) {
+		$GLOBALS['aql_test_now'] = $now;
+
+		$resolved = Placeholder_Resolver::resolve_params(
+			array( 'meta_value' => '{aql:' . $token_name . '}' ),
+			array()
+		);
 
 		$this->assertSame( $expected, $resolved['meta_value'] );
 	}

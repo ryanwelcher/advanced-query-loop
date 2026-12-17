@@ -171,9 +171,9 @@ class Placeholder_Resolver {
 	/**
 	 * Format a relative date in the site's timezone.
 	 *
-	 * Falls back to UTC when WordPress is not loaded (unit tests).
+	 * Falls back to UTC when WordPress is not loaded.
 	 *
-	 * @param string $modifier A strtotime()-compatible modifier.
+	 * @param string $modifier 'now' or a whole-month offset such as '-3 months'.
 	 * @param string $format   A date() format. Defaults to Y-m-d.
 	 *
 	 * @return string
@@ -187,7 +187,13 @@ class Placeholder_Resolver {
 		} else {
 			$now = time();
 		}
-		return gmdate( $format, strtotime( $modifier, $now ) );
+		$date = strtotime( $modifier, $now );
+		// Month offsets overflow when the target month is too short (Dec 31
+		// minus 1 month is Dec 1). Step back to the target month's last day.
+		if ( gmdate( 'd', $date ) !== gmdate( 'd', $now ) ) {
+			$date = strtotime( 'last day of previous month', $date );
+		}
+		return gmdate( $format, $date );
 	}
 
 	/**

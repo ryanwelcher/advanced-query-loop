@@ -83,3 +83,16 @@ if ( ! function_exists( '__' ) ) {
 		return $text;
 	}
 }
+
+if ( ! function_exists( 'current_time' ) ) {
+	/**
+	 * Mock current_time for testing.
+	 * Tests set $GLOBALS['aql_test_now'] to a date string to freeze the time.
+	 *
+	 * @param string $type A date() format.
+	 * @return string The formatted time.
+	 */
+	function current_time( $type ) {
+		return gmdate( $type, strtotime( $GLOBALS['aql_test_now'] ?? 'now' ) );
+	}
+}
