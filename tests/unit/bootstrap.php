@@ -61,3 +61,12 @@ if ( ! function_exists( 'sanitize_title' ) ) {
 		return strtolower( str_replace( ' ', '-', $title ) );
 	}
 }
+
+/*
+ * The AI test suites need a broader set of WordPress doubles plus stand-ins for
+ * the core AI client. They mix functions and multiple classes and deliberately
+ * mirror core's camelCase result API, so they live in their own file that phpcs
+ * ignores rather than polluting this one.
+ */
+require_once __DIR__ . '/mocks-ai.php';
+require_once __DIR__ . '/mocks-ai-dto.php';

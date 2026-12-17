@@ -7,6 +7,8 @@ module.exports = {
 	entry: {
 		...defaultConfig.entry(),
 		variations: './src/variations/index.js',
+		// Separate entry: only enqueued on sites with the WP 7.0 AI platform.
+		'ai-query-generator': './src/plugins/ai-query-generator.js',
 	},
 	output: {
 		...defaultConfig.output,
