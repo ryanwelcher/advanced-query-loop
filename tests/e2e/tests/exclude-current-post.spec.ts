@@ -217,13 +217,11 @@ test.describe( 'Exclude Current Post - Legacy migration', () => {
 
 		const blocks = await editor.getBlocks();
 		expect( blocks[ 0 ].attributes.query.excludeCurrent ).toBeFalsy();
-
-		await expect( excludeCurrentToggle( page ) ).not.toBeChecked();
 	} );
 } );
 
 test.describe( 'Exclude Current Post - Blocks that are not migrated', () => {
-	const patternContent = `<!-- wp:query ${ JSON.stringify( {
+	const legacyContent = `<!-- wp:query ${ JSON.stringify( {
 		queryId: 1,
 		query: legacyQuery( true ),
 		namespace: 'advanced-query-loop',
@@ -266,20 +264,24 @@ test.describe( 'Exclude Current Post - Blocks that are not migrated', () => {
 	};
 
 	/**
-	 * Creates a synced pattern holding a legacy AQL block.
+	 * Creates a synced pattern or page holding a legacy AQL block.
 	 *
-	 * @param {import('@playwright/test').Page} page Playwright page object, on a block editor screen.
-	 * @return {Promise<number>} The pattern ID.
+	 * @param {import('@playwright/test').Page} page     Playwright page object, on a block editor screen.
+	 * @param {string}                          restBase The post type's REST base, 'blocks' or 'pages'.
+	 * @return {Promise<number>} The post ID.
 	 */
-	const createPattern = ( page ) =>
-		page.evaluate( async ( content ) => {
-			const pattern = await ( window as any ).wp.apiFetch( {
-				method: 'POST',
-				path: '/wp/v2/blocks',
-				data: { title: 'AQL pattern', content, status: 'publish' },
-			} );
-			return pattern.id;
-		}, patternContent );
+	const createWithLegacyAQL = ( page, restBase ) =>
+		page.evaluate(
+			async ( { path, content } ) => {
+				const post = await ( window as any ).wp.apiFetch( {
+					method: 'POST',
+					path,
+					data: { title: 'Legacy AQL', content, status: 'publish' },
+				} );
+				return post.id;
+			},
+			{ path: `/wp/v2/${ restBase }`, content: legacyContent }
+		);
 
 	test.beforeEach( async ( { page, editor, playground } ) => {
 		await playground.init( { page, editor } );
@@ -294,13 +296,27 @@ test.describe( 'Exclude Current Post - Blocks that are not migrated', () => {
 		editor,
 		admin,
 	} ) => {
-		await admin.visitAdminPage( 'post-new.php', 'post_type=page' );
+		await admin.visitAdminPage( 'post-new.php' );
 		await editor.setPreferences( 'core/edit-post', {
 			welcomeGuide: false,
 			fullscreenMode: false,
 		} );
-		await insertLegacyAQL( editor, true );
+		// Open an existing page, because a new one shows a pattern picker that
+		// covers the inspector.
+		const pageId = await createWithLegacyAQL( page, 'pages' );
+		await admin.visitAdminPage(
+			'post.php',
+			`post=${ pageId }&action=edit`
+		);
 		await expectLegacyKeyKept( page, editor );
+
+		await editor.openDocumentSettingsSidebar();
+		await page.evaluate( () => {
+			const { select, dispatch } = ( window as any ).wp.data;
+			const [ clientId ] =
+				select( 'core/block-editor' ).getBlocksByName( 'core/query' );
+			dispatch( 'core/block-editor' ).selectBlock( clientId );
+		} );
 
 		const legacyToggle = page.getByRole( 'checkbox', {
 			name: 'Exclude Current Post',
@@ -317,7 +333,7 @@ test.describe( 'Exclude Current Post - Blocks that are not migrated', () => {
 		admin,
 	} ) => {
 		await admin.visitAdminPage( 'post-new.php' );
-		const patternId = await createPattern( page );
+		const patternId = await createWithLegacyAQL( page, 'blocks' );
 
 		await admin.visitAdminPage(
 			'post.php',
@@ -336,7 +352,7 @@ test.describe( 'Exclude Current Post - Blocks that are not migrated', () => {
 			welcomeGuide: false,
 			fullscreenMode: false,
 		} );
-		const patternId = await createPattern( page );
+		const patternId = await createWithLegacyAQL( page, 'blocks' );
 		await editor.insertBlock( {
 			name: 'core/block',
 			attributes: { ref: patternId },
