@@ -118,6 +118,7 @@ add_filter(
 -   `'pagination'`
 -   `'enable_caching'`
 -   `'query_id'`
+-   `'hide_empty'`
 
 ## Extending AQL
 

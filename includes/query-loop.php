@@ -51,6 +51,49 @@ function build_placeholder_context( array $block_query, bool $inherited, bool $i
 }
 
 /**
+ * Number of AQL blocks currently rendering that rely on the query_loop_block_query_vars filter.
+ */
+$GLOBALS['aql_query_vars_filter_depth'] = 0;
+
+/**
+ * Applies the AQL params to a non-inherited Query Loop block query.
+ *
+ * @param array     $default_query The query vars built by core.
+ * @param \WP_Block $block         The block instance running the query.
+ *
+ * @return array
+ */
+function filter_query_loop_block_query_vars( $default_query, $block ) {
+	// Retrieve the query from the passed block context.
+	$block_query = $block->context['query'] ?? array();
+
+	// Resolve dynamic placeholders before any processing, including
+	// in the args core built from the block (e.g. search).
+	$context       = build_placeholder_context( $block_query, false );
+	$block_query   = Placeholder_Resolver::resolve_params( $block_query, $context );
+	$default_query = Placeholder_Resolver::resolve_params( $default_query, $context );
+
+	// Process all of the params
+	$qpg = new Query_Params_Generator( $default_query, $block_query );
+	$qpg->process_all();
+	$query_args = $qpg->get_query_args();
+
+	/** This filter is documented in includes/query-loop.php */
+	$filtered_query_args = \apply_filters(
+		'aql_query_vars',
+		$query_args,
+		$block_query,
+		false
+	);
+
+	// Return the merged query.
+	return array_merge(
+		$default_query,
+		$filtered_query_args
+	);
+}
+
+/**
  * Updates the query on the front end based on custom query attributes.
  */
 \add_filter(
@@ -99,40 +142,8 @@ function build_placeholder_context( array $block_query, bool $inherited, bool $i
 
 				$wp_query = new \WP_Query( array_filter( $filtered_query_args ) );
 			} else {
-				\add_filter(
-					'query_loop_block_query_vars',
-					function ( $default_query, $block ) {
-						// Retrieve the query from the passed block context.
-						$block_query = $block->context['query'] ?? array();
-
-						// Resolve dynamic placeholders before any processing, including
-						// in the args core built from the block (e.g. search).
-						$context       = build_placeholder_context( $block_query, false );
-						$block_query   = Placeholder_Resolver::resolve_params( $block_query, $context );
-						$default_query = Placeholder_Resolver::resolve_params( $default_query, $context );
-
-						// Process all of the params
-						$qpg = new Query_Params_Generator( $default_query, $block_query );
-						$qpg->process_all();
-						$query_args = $qpg->get_query_args();
-
-						/** This filter is documented in includes/query-loop.php */
-						$filtered_query_args = \apply_filters(
-							'aql_query_vars',
-							$query_args,
-							$block_query,
-							false
-						);
-
-						// Return the merged query.
-						return array_merge(
-							$default_query,
-							$filtered_query_args
-						);
-					},
-					10,
-					2
-				);
+				++$GLOBALS['aql_query_vars_filter_depth'];
+				\add_filter( 'query_loop_block_query_vars', __NAMESPACE__ . '\filter_query_loop_block_query_vars', 10, 2 );
 			}
 		}
 
@@ -277,6 +288,63 @@ add_filter(
 			}
 		}
 		return $posts;
+	},
+	10,
+	2
+);
+
+/**
+ * Hide an AQL block once it has rendered if its query has no results.
+ */
+add_filter(
+	'render_block_core/query',
+	function ( $block_content, $block ) {
+		if ( ! isset( $block['attrs']['namespace'] ) || 'advanced-query-loop' !== $block['attrs']['namespace'] ) {
+			return $block_content;
+		}
+
+		$hide_if_empty = ! empty( $block['attrs']['query']['hide_if_empty'] ) &&
+			in_array( 'hide_empty', Query_Params_Generator::get_allowed_controls(), true );
+		$query         = null;
+
+		if ( ! empty( $block['attrs']['query']['inherit'] ) ) {
+			global $wp_query;
+			$query = $wp_query;
+
+			// An out-of-range page is empty even when the query has results, so check the first page.
+			if ( $hide_if_empty && 0 === $query->post_count && $query->get( 'paged' ) > 1 ) {
+				$query = new \WP_Query( array_merge( $query->query, array( 'paged' => 1 ) ) );
+			}
+		} else {
+			if ( $hide_if_empty ) {
+				/*
+				 * Rebuild the query the same way core's inner blocks (e.g. query-no-results) do. The Query block
+				 * doesn't consume its own context, so run it through a post-template block that does. Always check
+				 * the first page, as an out-of-range page is empty even when the query has results. On the first
+				 * page, the results come from the `post-queries` cache populated when the post template rendered.
+				 */
+				$template = new \WP_Block(
+					array( 'blockName' => 'core/post-template' ),
+					array(
+						'queryId' => $block['attrs']['queryId'] ?? 0,
+						'query'   => $block['attrs']['query'] ?? array(),
+					)
+				);
+				$query    = new \WP_Query( \build_query_vars_from_query_block( $template, 1 ) );
+			}
+
+			// Stop applying the AQL params once the outermost AQL block is done.
+			if ( --$GLOBALS['aql_query_vars_filter_depth'] <= 0 ) {
+				$GLOBALS['aql_query_vars_filter_depth'] = 0;
+				\remove_filter( 'query_loop_block_query_vars', __NAMESPACE__ . '\filter_query_loop_block_query_vars', 10 );
+			}
+		}
+
+		if ( $hide_if_empty && $query instanceof \WP_Query && 0 === $query->post_count ) {
+			return '';
+		}
+
+		return $block_content;
 	},
 	10,
 	2

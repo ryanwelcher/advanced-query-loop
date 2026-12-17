@@ -139,6 +139,7 @@ add_filter(
 * `'pagination'` - Pagination controls
 * `'enable_caching'` - Query result caching
 * `'query_id'` - Query identifier for targeting a specific block in the `aql_query_vars` filter
+* `'hide_empty'` - Hide the entire block when the query has no results
 
 ==== Developer-Friendly ====
 
