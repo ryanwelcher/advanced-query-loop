@@ -269,3 +269,26 @@
 		align-self: stretch;
 	}
 }
+
+/* SPIKE: builder beside a live preview of the block. */
+.aql-meta-builder-spike-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 24px;
+	align-items: start;
+}
+
+.aql-meta-builder-spike-preview {
+	order: -1;
+	position: sticky;
+	top: 0;
+	max-height: 70vh;
+	overflow-y: auto;
+	border: 1px solid #e0e0e0;
+	border-radius: 2px;
+	padding: 12px;
+
+	h3 {
+		margin: 0 0 8px;
+	}
+}

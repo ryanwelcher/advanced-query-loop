@@ -5,6 +5,8 @@
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useEffect, useState } from '@wordpress/element';
+import { BlockPreview, store as blockEditorStore } from '@wordpress/block-editor';
+import { useSelect } from '@wordpress/data';
 
 /**
  * Internal dependencies
@@ -24,7 +26,13 @@ export const PostMetaQueryControls = ( {
 	attributes,
 	setAttributes,
 	allowedControls,
+	clientId,
 } ) => {
+	// SPIKE: live copy of this Query Loop block for the modal preview.
+	const previewBlock = useSelect(
+		( select ) => select( blockEditorStore ).getBlock( clientId ),
+		[ clientId ]
+	);
 	const {
 		query: {
 			postType,
@@ -112,6 +120,7 @@ export const PostMetaQueryControls = ( {
 	return (
 		<QueryBuilderModal
 			title={ __( 'Meta Query Builder', 'advanced-query-loop' ) }
+			size="fill"
 			openLabel={ __(
 				'Open Post Meta query builder',
 				'advanced-query-loop'
@@ -140,14 +149,25 @@ export const PostMetaQueryControls = ( {
 				</HStack>
 			}
 		>
-			<div className="aql-meta-builder">
-				<MetaConditionList
-					entries={ queries }
-					relation={ relation }
-					onChange={ setQueries }
-					onRelationChange={ setRelation }
-					registeredMetaKeys={ registeredMetaKeys }
-				/>
+			<div className="aql-meta-builder-spike-layout">
+				<div className="aql-meta-builder">
+					<MetaConditionList
+						entries={ queries }
+						relation={ relation }
+						onChange={ setQueries }
+						onRelationChange={ setRelation }
+						registeredMetaKeys={ registeredMetaKeys }
+					/>
+				</div>
+				<aside className="aql-meta-builder-spike-preview">
+					<h3>{ __( 'Preview', 'advanced-query-loop' ) }</h3>
+					{ previewBlock && (
+						<BlockPreview
+							blocks={ [ previewBlock ] }
+							viewportWidth={ 800 }
+						/>
+					) }
+				</aside>
 			</div>
 		</QueryBuilderModal>
 	);
