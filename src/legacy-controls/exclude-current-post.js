@@ -6,6 +6,10 @@
  * keeps AQL's original toggle available inside the "AQL: Extensions" panel.
  * It is gated on the block attribute rather than a version number so
  * Gutenberg-plugin sites with the compat shim also count as supported.
+ *
+ * Where core does have support, the toggle still renders for blocks that keep
+ * the legacy `exclude_current` key because it can't be migrated, so the setting
+ * can still be seen and turned off.
  */
 
 /**
@@ -18,16 +22,21 @@ import { registerPlugin } from '@wordpress/plugins';
  */
 import AQLLegacyControls from '../slots/aql-legacy-controls';
 import { ExcludeCurrentPostToggle } from '../components/post-exclude-controls';
-import { useHasCoreExcludeCurrent } from '../hooks/useCoreExcludeCurrent';
+import {
+	hasLegacyExcludeCurrent,
+	useHasCoreExcludeCurrent,
+} from '../hooks/useCoreExcludeCurrent';
 
 const LegacyExcludeCurrentPostFill = () => {
 	const hasCoreExcludeCurrent = useHasCoreExcludeCurrent();
-	if ( hasCoreExcludeCurrent ) {
-		return null;
-	}
 	return (
 		<AQLLegacyControls>
-			{ ( props ) => <ExcludeCurrentPostToggle { ...props } /> }
+			{ ( props ) =>
+				! hasCoreExcludeCurrent ||
+				hasLegacyExcludeCurrent( props.attributes.query ) ? (
+					<ExcludeCurrentPostToggle { ...props } />
+				) : null
+			}
 		</AQLLegacyControls>
 	);
 };

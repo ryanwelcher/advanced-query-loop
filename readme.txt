@@ -123,7 +123,7 @@ add_filter(
 * `'taxonomy_query_builder'` - Advanced taxonomy queries
 * `'post_meta_query'` - Meta field queries
 * `'post_order'` - Sorting options
-* `'exclude_current_post'` - Current post exclusion (deprecated: no effect on WordPress 7.1+, where core's toggle is used)
+* `'exclude_current_post'` - Current post exclusion (deprecated: only affects the legacy toggle, not core's toggle on WordPress 7.1+)
 * `'exclude_posts'` - Exclude a curated list of posts
 * `'include_posts'` - Manual post inclusion
 * `'child_items_only'` - Child post filtering
@@ -166,8 +166,8 @@ Advanced Query Loop is built with developers in mind:
 4. Streamline the performance for each query.
 
 == Changelog ==
-= 5.1.0 =
-* Hand the Exclude current post control over to core's Query Loop toggle (`excludeCurrent`) on WordPress 7.1+, migrating the legacy `exclude_current` setting automatically when a block is edited. The AQL toggle remains for older sites.
+= 6.0.0 =
+* Hand the Exclude current post control over to core's Query Loop toggle (`excludeCurrent`) on WordPress 7.1+, migrating the legacy `exclude_current` setting automatically when a block is edited. The AQL toggle remains for older sites and for existing blocks that can't be migrated, such as those in synced patterns.
 * Keep exclusions core has already applied (its Exclude current toggle and exclude list) when AQL's Exclude posts or legacy Exclude current post controls are also set, instead of overwriting them.
 
 = 5.0.0 =

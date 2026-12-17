@@ -2,7 +2,7 @@
 
 This test suite covers the "Exclude current" behaviour of an Advanced Query Loop block.
 
-As of WordPress 7.1, core's Query Loop block owns the **Exclude current** toggle (`query.excludeCurrent`). AQL no longer renders its own toggle on sites with core support and instead migrates the legacy `exclude_current` query key to `excludeCurrent` the next time a block is edited. The legacy AQL toggle only renders (in the "AQL: Extensions" panel) on sites where `core/query` does not register `excludeCurrent`.
+As of WordPress 7.1, core's Query Loop block owns the **Exclude current** toggle (`query.excludeCurrent`). AQL no longer renders its own toggle on sites with core support and instead migrates the legacy `exclude_current` query key to `excludeCurrent` the next time a block is edited. The legacy AQL toggle only renders (in the "AQL: Extensions" panel) on sites where `core/query` does not register `excludeCurrent`, and for blocks that keep the legacy key.
 
 ## Test Coverage
 
@@ -18,6 +18,14 @@ As of WordPress 7.1, core's Query Loop block owns the **Exclude current** toggle
 1. **`exclude_current: true`** becomes `excludeCurrent: true` and the legacy key is removed; core's toggle shows checked
 2. **`exclude_current: <post ID>`** (what older versions stored) becomes `excludeCurrent: true`
 3. **`exclude_current: false`** is dropped without enabling `excludeCurrent`
+
+### ✅ Blocks that are not migrated
+
+Core resets `excludeCurrent` outside a matching singular context, so AQL keeps the legacy key and shows its own toggle.
+
+1. **Post type mismatch** - A block querying posts inside a page keeps `exclude_current`, and the legacy toggle can turn it off
+2. **Synced pattern editor** - The key survives when a pattern is edited on its own
+3. **Synced pattern inside a post** - The key survives even though the post's context matches
 
 ### ✅ Frontend rendering
 

@@ -101,10 +101,7 @@ const withAdvancedQueryControls = ( BlockEdit ) => ( props ) => {
 	);
 	// Core's Query Loop owns "Exclude current" as of WordPress 7.1; move any
 	// legacy AQL value across so the core toggle reflects it.
-	useMigrateExcludeCurrent(
-		isAdvancedQueryLoop( props ) ? props.attributes : undefined,
-		props.setAttributes
-	);
+	useMigrateExcludeCurrent( props, isAdvancedQueryLoop( props ) );
 
 	// If the is the correct variation, add the custom controls.
 	if ( isAdvancedQueryLoop( props ) ) {

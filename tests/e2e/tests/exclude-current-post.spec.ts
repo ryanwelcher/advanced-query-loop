@@ -222,6 +222,130 @@ test.describe( 'Exclude Current Post - Legacy migration', () => {
 	} );
 } );
 
+test.describe( 'Exclude Current Post - Blocks that are not migrated', () => {
+	const patternContent = `<!-- wp:query ${ JSON.stringify( {
+		queryId: 1,
+		query: legacyQuery( true ),
+		namespace: 'advanced-query-loop',
+	} ) } -->
+<div class="wp-block-query"><!-- wp:post-template -->
+<!-- wp:post-title /-->
+<!-- /wp:post-template --></div>
+<!-- /wp:query -->`;
+
+	/**
+	 * Reads the query attribute of the first Query Loop block, including one
+	 * inside a synced pattern.
+	 *
+	 * @param {import('@playwright/test').Page} page Playwright page object.
+	 */
+	const getQuery = ( page ) =>
+		page.evaluate( () => {
+			const { select } = ( window as any ).wp.data;
+			const { getBlocksByName, getBlockAttributes } =
+				select( 'core/block-editor' );
+			const [ clientId ] = getBlocksByName( 'core/query' );
+			return clientId ? getBlockAttributes( clientId ).query : null;
+		} );
+
+	/**
+	 * Waits for the block's results to render, so the migration has had its
+	 * chance to run, then checks the legacy key is intact.
+	 *
+	 * @param {import('@playwright/test').Page}                       page   Playwright page object.
+	 * @param {import('@wordpress/e2e-test-utils-playwright').Editor} editor Editor utils.
+	 */
+	const expectLegacyKeyKept = async ( page, editor ) => {
+		await expect(
+			editor.canvas.locator( '.wp-block-post-title' ).first()
+		).toBeVisible();
+
+		const query = await getQuery( page );
+		expect( query.exclude_current ).toBe( true );
+		expect( query.excludeCurrent ).toBeFalsy();
+	};
+
+	/**
+	 * Creates a synced pattern holding a legacy AQL block.
+	 *
+	 * @param {import('@playwright/test').Page} page Playwright page object, on a block editor screen.
+	 * @return {Promise<number>} The pattern ID.
+	 */
+	const createPattern = ( page ) =>
+		page.evaluate( async ( content ) => {
+			const pattern = await ( window as any ).wp.apiFetch( {
+				method: 'POST',
+				path: '/wp/v2/blocks',
+				data: { title: 'AQL pattern', content, status: 'publish' },
+			} );
+			return pattern.id;
+		}, patternContent );
+
+	test.beforeEach( async ( { page, editor, playground } ) => {
+		await playground.init( { page, editor } );
+	} );
+
+	test.afterEach( async ( { playground } ) => {
+		await playground.cleanUp();
+	} );
+
+	test( 'Should keep exclude_current when the post type does not match', async ( {
+		page,
+		editor,
+		admin,
+	} ) => {
+		await admin.visitAdminPage( 'post-new.php', 'post_type=page' );
+		await editor.setPreferences( 'core/edit-post', {
+			welcomeGuide: false,
+			fullscreenMode: false,
+		} );
+		await insertLegacyAQL( editor, true );
+		await expectLegacyKeyKept( page, editor );
+
+		const legacyToggle = page.getByRole( 'checkbox', {
+			name: 'Exclude Current Post',
+		} );
+		await expect( legacyToggle ).toBeChecked();
+		await legacyToggle.click();
+		await expect( legacyToggle ).not.toBeChecked();
+		expect( ( await getQuery( page ) ).exclude_current ).toBe( false );
+	} );
+
+	test( 'Should keep exclude_current in the synced pattern editor', async ( {
+		page,
+		editor,
+		admin,
+	} ) => {
+		await admin.visitAdminPage( 'post-new.php' );
+		const patternId = await createPattern( page );
+
+		await admin.visitAdminPage(
+			'post.php',
+			`post=${ patternId }&action=edit`
+		);
+		await expectLegacyKeyKept( page, editor );
+	} );
+
+	test( 'Should keep exclude_current for a synced pattern inside a post', async ( {
+		page,
+		editor,
+		admin,
+	} ) => {
+		await admin.visitAdminPage( 'post-new.php' );
+		await editor.setPreferences( 'core/edit-post', {
+			welcomeGuide: false,
+			fullscreenMode: false,
+		} );
+		const patternId = await createPattern( page );
+		await editor.insertBlock( {
+			name: 'core/block',
+			attributes: { ref: patternId },
+		} );
+
+		await expectLegacyKeyKept( page, editor );
+	} );
+} );
+
 test.describe( 'Exclude Current Post - Frontend Rendering', () => {
 	test.beforeEach( async ( { page, editor, playground } ) => {
 		await playground.init( { page, editor } );

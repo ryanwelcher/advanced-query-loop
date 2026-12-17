@@ -113,7 +113,9 @@ function aql_extension_show_current_author_only( $query_args, $block_query, $inh
 
 #### Deprecated control identifiers
 
-The `aql_allowed_controls` filter still accepts the `'exclude_current_post'` identifier, but it is deprecated. Core's Query Loop block ships its own **Exclude current** toggle (`query.excludeCurrent`) as of WordPress 7.1, and AQL migrates the legacy `exclude_current` key to it the next time a block is edited. On WordPress 7.1+ (or with the Gutenberg plugin) the identifier has no effect, because AQL no longer renders the control; use core's `allowedControls` block setting to hide `excludeCurrent` instead. On older sites it still gates the legacy toggle, which renders in the "AQL: Extensions" panel.
+The `aql_allowed_controls` filter still accepts the `'exclude_current_post'` identifier, but it is deprecated. Core's Query Loop block ships its own **Exclude current** toggle (`query.excludeCurrent`) as of WordPress 7.1, and AQL migrates the legacy `exclude_current` key to it the next time a block is edited. Blocks where core would discard `excludeCurrent` keep the legacy key: those inside synced patterns or template parts, and those whose post type doesn't match the post or template being edited.
+
+The identifier does not affect core's toggle. It only gates the legacy toggle and the processing of the legacy `exclude_current` key. The legacy toggle renders in the "AQL: Extensions" panel on sites without core support, and on WordPress 7.1+ (or with the Gutenberg plugin) only for blocks that still carry the legacy key.
 
 #### Targeting a specific block
 

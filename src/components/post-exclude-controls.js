@@ -12,7 +12,8 @@ import { __ } from '@wordpress/i18n';
  * Core's Query Loop block provides its own Exclude current toggle
  * (`query.excludeCurrent`) as of WordPress 7.1, and AQL migrates the legacy
  * `exclude_current` key to it on edit. This component is only rendered on
- * sites without core support, via the fill in
+ * sites without core support and for blocks that can't be migrated, via the
+ * fill in
  * `src/legacy-controls/exclude-current-post.js`.
  *
  * @param {Object}   props                 The properties passed to the component.

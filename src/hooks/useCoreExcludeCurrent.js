@@ -30,31 +30,97 @@ export const useHasCoreExcludeCurrent = () =>
 	}, [] );
 
 /**
+ * Whether a query still carries AQL's legacy `exclude_current` key.
+ *
+ * @param {Object} query The block's query attribute.
+ * @return {boolean} True when the legacy key is present, whatever its value.
+ */
+export const hasLegacyExcludeCurrent = ( query ) =>
+	!! query &&
+	Object.prototype.hasOwnProperty.call( query, 'exclude_current' );
+
+/**
+ * Template types core treats as singular. Mirrors core's
+ * `getQueryContextFromTemplate()`.
+ */
+const SINGULAR_TEMPLATES = [ '404', 'blank', 'single', 'page', 'custom' ];
+
+/**
+ * Whether core would keep `excludeCurrent` on this query.
+ *
+ * Core resets it to `null` unless the block is in a singular context and its
+ * post type matches that context. Mirrors `shouldExcludeCurrentPost` in core's
+ * Query Loop edit component, which isn't exported.
+ *
+ * @param {Object} query   The block's query attribute.
+ * @param {Object} context The block context (`postType` and `templateSlug`).
+ * @return {boolean} True when core would keep the value.
+ */
+const coreKeepsExcludeCurrent = ( query, context ) => {
+	const { postType, templateSlug } = context ?? {};
+	if ( ! query?.postType || query.inherit ) {
+		return false;
+	}
+	// The slug is only available when a template is being rendered.
+	if ( ! templateSlug ) {
+		return query.postType === postType;
+	}
+	const templateType =
+		templateSlug === 'wp' ? 'custom' : templateSlug.split( '-' )[ 0 ];
+	return (
+		SINGULAR_TEMPLATES.includes( templateType ) &&
+		[ postType, templateType ].includes( query.postType )
+	);
+};
+
+/**
  * Migrates the legacy AQL `exclude_current` query key to core's
  * `excludeCurrent` when core supports it.
  *
  * Runs once per edit session of a block: a truthy legacy value (true, or the
  * post/template ID older versions stored) becomes `excludeCurrent: true`, a
- * falsy one is simply dropped. The legacy key is always deleted so the
+ * falsy one is simply dropped. The legacy key is deleted so the
  * `Exclude_Current` PHP trait no longer runs for this block.
+ *
+ * Blocks where core would discard `excludeCurrent` are left alone, otherwise
+ * the exclusion would be lost. That includes blocks inside a synced pattern or
+ * template part: they are saved separately and core discards the value when
+ * they are opened on their own. The PHP trait keeps handling those blocks.
  *
  * The change is marked as not persistent so it doesn't add an undo step,
  * matching core's own query cleanup. The marker is an unstable block-editor
  * action, so the call is guarded: if it is ever missing the migration still
  * runs, it just becomes a regular (undoable) change.
  *
- * @param {Object}   attributes    Block attributes.
- * @param {Function} setAttributes Attribute setter.
+ * @param {Object}   props               Block props.
+ * @param {Object}   props.attributes    Block attributes.
+ * @param {Function} props.setAttributes Attribute setter.
+ * @param {string}   props.clientId      Block client ID.
+ * @param {Object}   props.context       Block context.
+ * @param {boolean}  isAQL               Whether the block is an AQL block.
  */
-export const useMigrateExcludeCurrent = ( attributes, setAttributes ) => {
+export const useMigrateExcludeCurrent = (
+	{ attributes, setAttributes, clientId, context },
+	isAQL
+) => {
 	const hasCoreExcludeCurrent = useHasCoreExcludeCurrent();
 	const { __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 	const query = attributes?.query;
-	const needsMigration =
+	const canMigrate =
+		isAQL &&
 		hasCoreExcludeCurrent &&
-		!! query &&
-		Object.prototype.hasOwnProperty.call( query, 'exclude_current' );
+		hasLegacyExcludeCurrent( query ) &&
+		coreKeepsExcludeCurrent( query, context );
+	const needsMigration = useSelect(
+		( select ) =>
+			canMigrate &&
+			! select( blockEditorStore ).getBlockParentsByBlockName( clientId, [
+				'core/block',
+				'core/template-part',
+			] ).length,
+		[ canMigrate, clientId ]
+	);
 
 	useEffect( () => {
 		if ( ! needsMigration ) {
