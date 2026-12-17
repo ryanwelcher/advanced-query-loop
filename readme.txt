@@ -53,7 +53,7 @@ Take full control over which posts appear in your query:
 ==== 🚫 Intelligent Post Exclusion ====
 
 Keep your queries clean and relevant:
-* **Exclude current post**: Automatically hide the post being viewed
+* **Exclude current post**: Automatically hide the post being viewed (uses core's toggle on WordPress 7.1+)
 * **Exclude a list of posts**: Curate a list of posts to exclude from the query
 
 ==== 🔍 Advanced Post Meta Queries ====
@@ -130,7 +130,7 @@ add_filter(
 * `'taxonomy_query_builder'` - Advanced taxonomy queries
 * `'post_meta_query'` - Meta field queries
 * `'post_order'` - Sorting options
-* `'exclude_current_post'` - Current post exclusion
+* `'exclude_current_post'` - Current post exclusion (deprecated: only affects the legacy toggle, not core's toggle on WordPress 7.1+)
 * `'exclude_posts'` - Exclude a curated list of posts
 * `'include_posts'` - Manual post inclusion
 * `'child_items_only'` - Child post filtering
@@ -173,7 +173,10 @@ Advanced Query Loop is built with developers in mind:
 4. Streamline the performance for each query.
 
 == Changelog ==
-= unreleased =
+= 6.0.0 =
+* Hand the Exclude current post control over to core's Query Loop toggle (`excludeCurrent`) on WordPress 7.1+, migrating the legacy `exclude_current` setting automatically when a block is edited. The AQL toggle remains for older sites and for existing blocks that can't be migrated, such as those in synced patterns.
+* Keep exclusions core has already applied (its Exclude current toggle and exclude list) when AQL's Exclude posts or legacy Exclude current post controls are also set, instead of overwriting them.
+* Fix the legacy Exclude current post setting hiding an unrelated post on archive, search and latest posts templates.
 * New: Dynamic placeholders for query values ({aql:current_post_id}, {aql:current_post_parent_id}, {aql:author_id}, {aql:user_id}, {aql:current_term_id}, {aql:current_date}, {aql:current_date_compact}, {aql:current_datetime}, {aql:current_time}, {aql:current_timestamp}, current year/month/day/hour/week, and dates 1 to 12 months in the past or future) with an editor picker, plus aql_resolve_placeholder / aql_placeholder_list filters for extenders. Props @roborourke for the date function idea in #158.
 
 = 5.0.0 =

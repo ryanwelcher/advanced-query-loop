@@ -115,7 +115,7 @@ Individual controls composed by the groups:
 - `multiple-post-select.js` - Post type selector
 - `post-include-controls.js` - Manual post selection
 - `child-items-toggle.js` - Show only child items
-- `post-exclude-controls.js` - Exclude current post
+- `post-exclude-controls.js` - Exclude current post (legacy; rendered via `src/legacy-controls/`)
 - `exclude-taxonomies.js` - Exclude taxonomy terms (work in progress: not yet rendered by any group)
 - `taxonomy-query-control.js` / `single-taxonomy-control.js` - Advanced taxonomy query builder
 - `post-meta-query-controls.js` / `post-meta-control.js` - Complex meta query builder
@@ -132,7 +132,7 @@ Individual controls composed by the groups:
 Extensibility mechanism; `AQLControls` and `AQLControlsInheritedQuery` are exposed via `window.aql`:
 - `AQLControls` - Slot for controls shown when NOT inheriting query (renders in the "AQL: Extensions" panel)
 - `AQLControlsInheritedQuery` - Slot for controls shown when inheriting query (renders in the "AQL: Extensions" panel)
-- `AQLLegacyControls` - Internal slot reserved for legacy shims (e.g. the planned pre-WP-7.1 exclude-current shim); not exported on `window.aql`
+- `AQLLegacyControls` - Internal slot reserved for legacy shims (e.g. the exclude-current toggle in `src/legacy-controls/`); not exported on `window.aql`
 
 ### Build System
 
