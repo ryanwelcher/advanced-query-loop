@@ -282,6 +282,35 @@ const { PlaceholderTextControl } = window.aql;
 />;
 ```
 
+To build your own picker instead, use the `usePlaceholders` hook. It returns the
+same list the menu shows, including anything added with `aql_placeholder_list`.
+Each item has a `name`, `label`, and `description`. Store the token as
+`{aql:name}`:
+
+```js
+const { usePlaceholders } = window.aql;
+const { SelectControl } = window.wp.components;
+
+const MyPlaceholderSelect = ( { value, onChange } ) => {
+	const placeholders = usePlaceholders();
+
+	return (
+		<SelectControl
+			label={ 'Dynamic value' }
+			value={ value }
+			options={ [
+				{ label: 'None', value: '' },
+				...placeholders.map( ( { name, label } ) => ( {
+					label,
+					value: `{aql:${ name }}`,
+				} ) ),
+			] }
+			onChange={ onChange }
+		/>
+	);
+};
+```
+
 Because resolution happens on the raw query attributes, any value your control
 stores in the block's `query` attribute supports placeholders automatically.
 
@@ -291,6 +320,11 @@ The **Enable caching** option keys its transients on the resolved query vars, so
 user-dependent placeholders like `{aql:user_id}` produce separate (correct) cache
 entries per user, and `{aql:current_date}` re-resolves within the one-hour cache
 lifetime at most one day behind.
+
+Avoid **Enable caching** with `{aql:current_datetime}`, `{aql:current_time}`, or
+`{aql:current_timestamp}`. Their values change every second, so the cache is almost
+never reused and page loads keep storing new transients. Use a token that changes
+less often, such as `{aql:current_date}` or `{aql:current_hour}`, or leave caching off.
 
 ### Tutorial
 

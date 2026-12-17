@@ -99,7 +99,7 @@ Sort your content exactly how you want:
 Use values like Current Post ID, Author ID, Logged-in User ID, Current Term ID, or Current Date in meta queries: pick one from the Meta Value field's Insert dynamic value menu, or type values as usual.
 * **Built-in placeholders**: Current post, parent, author, user, and archive term IDs; the current date (YYYY-MM-DD or YYYYMMDD), date and time, time, and timestamp; current year, month, day, hour, and week; and dates 1, 3, 6, or 12 months in the past or future, all in the site timezone
 * **Editor preview**: See resolved values in the block editor before publishing
-* **Extensible**: Register custom placeholders with simple PHP filters
+* **Extensible**: Register custom placeholders with simple PHP filters. [See the documentation and examples](https://github.com/ryanwelcher/advanced-query-loop/blob/trunk/extending-aql.md#dynamic-placeholders)
 
 ==== 🆔 Query Identifier ====
 
