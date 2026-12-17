@@ -57,6 +57,7 @@ const ALL_CONTROLS = [
 	'exclude_posts',
 	'enable_caching',
 	'query_id',
+	'hide_empty',
 ];
 
 /**

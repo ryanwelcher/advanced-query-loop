@@ -303,30 +303,34 @@ add_filter(
 			return $block_content;
 		}
 
-		$hide_if_empty = ! empty( $block['attrs']['query']['hide_if_empty'] );
+		$hide_if_empty = ! empty( $block['attrs']['query']['hide_if_empty'] ) &&
+			in_array( 'hide_empty', Query_Params_Generator::get_allowed_controls(), true );
 		$query         = null;
 
 		if ( ! empty( $block['attrs']['query']['inherit'] ) ) {
 			global $wp_query;
 			$query = $wp_query;
+
+			// An out-of-range page is empty even when the query has results, so check the first page.
+			if ( $hide_if_empty && 0 === $query->post_count && $query->get( 'paged' ) > 1 ) {
+				$query = new \WP_Query( array_merge( $query->query, array( 'paged' => 1 ) ) );
+			}
 		} else {
 			if ( $hide_if_empty ) {
 				/*
 				 * Rebuild the query the same way core's inner blocks (e.g. query-no-results) do. The Query block
-				 * doesn't consume its own context, so run it through a post-template block that does. The results
-				 * come from the `post-queries` cache populated when the post template rendered.
+				 * doesn't consume its own context, so run it through a post-template block that does. Always check
+				 * the first page, as an out-of-range page is empty even when the query has results. On the first
+				 * page, the results come from the `post-queries` cache populated when the post template rendered.
 				 */
-				$query_id = $block['attrs']['queryId'] ?? 0;
 				$template = new \WP_Block(
 					array( 'blockName' => 'core/post-template' ),
 					array(
-						'queryId' => $query_id,
+						'queryId' => $block['attrs']['queryId'] ?? 0,
 						'query'   => $block['attrs']['query'] ?? array(),
 					)
 				);
-				$page_key = 'query-' . $query_id . '-page';
-				$page     = empty( $_GET[ $page_key ] ) ? 1 : (int) $_GET[ $page_key ]; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-				$query    = new \WP_Query( \build_query_vars_from_query_block( $template, $page ) );
+				$query    = new \WP_Query( \build_query_vars_from_query_block( $template, 1 ) );
 			}
 
 			// Stop applying the AQL params once the outermost AQL block is done.

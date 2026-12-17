@@ -9,9 +9,9 @@ export const HideIfEmptyToggle = ( { attributes, setAttributes } ) => {
 	return (
 		<ToggleControl
 			__nextHasNoMarginBottom
-			label={ __( 'Hide template', 'advanced-query-loop' ) }
+			label={ __( 'Hide block if empty', 'advanced-query-loop' ) }
 			help={ __(
-				'If there are no results, hide all the inner blocks',
+				'If the query has no results, hide the entire block, including its wrapper and all inner blocks.',
 				'advanced-query-loop'
 			) }
 			checked={ !! HideIfEmpty }
