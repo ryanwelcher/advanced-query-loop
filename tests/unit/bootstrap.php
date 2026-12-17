@@ -61,3 +61,35 @@ if ( ! function_exists( 'sanitize_title' ) ) {
 		return strtolower( str_replace( ' ', '-', $title ) );
 	}
 }
+
+/**
+ * Mock the conditional tags used to detect the current view.
+ *
+ * Set $GLOBALS['aql_test_view'] to an array of the tag names that should
+ * return true, and $GLOBALS['aql_test_queried_object_id'] to the queried ID.
+ */
+if ( ! function_exists( 'is_archive' ) ) {
+	function is_archive() {
+		return in_array( 'is_archive', $GLOBALS['aql_test_view'] ?? array(), true );
+	}
+
+	function is_search() {
+		return in_array( 'is_search', $GLOBALS['aql_test_view'] ?? array(), true );
+	}
+
+	function is_home() {
+		return in_array( 'is_home', $GLOBALS['aql_test_view'] ?? array(), true );
+	}
+
+	function is_front_page() {
+		return in_array( 'is_front_page', $GLOBALS['aql_test_view'] ?? array(), true );
+	}
+
+	function in_the_loop() {
+		return in_array( 'in_the_loop', $GLOBALS['aql_test_view'] ?? array(), true );
+	}
+
+	function get_queried_object_id() {
+		return $GLOBALS['aql_test_queried_object_id'] ?? 0;
+	}
+}

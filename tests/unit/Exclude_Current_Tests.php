@@ -155,4 +155,44 @@ class Exclude_Current_Tests extends TestCase {
 			$qpg->get_query_args()
 		);
 	}
+
+	/**
+	 * Data provider for the view tests.
+	 *
+	 * @return array
+	 */
+	public function data_exclude_current_by_view() {
+		return array(
+			'single post'                   => array( array(), 20, array( 20 ) ),
+			'category archive'              => array( array( 'is_archive' ), 1, array() ),
+			'date archive'                  => array( array( 'is_archive' ), 0, array() ),
+			'search results'                => array( array( 'is_search' ), 0, array() ),
+			'latest posts'                  => array( array( 'is_home', 'is_front_page' ), 0, array() ),
+			'static posts page'             => array( array( 'is_home' ), 30, array( 30 ) ),
+			'inside the loop of an archive' => array( array( 'is_archive', 'in_the_loop' ), 1, array( 1337 ) ),
+		);
+	}
+
+	/**
+	 * A listing has no current post, so neither its queried ID nor the first
+	 * post in its results should be excluded.
+	 *
+	 * @param array $view       The conditional tags that are true.
+	 * @param int   $queried_id The queried object ID.
+	 * @param array $expected   The expected excluded IDs.
+	 *
+	 * @dataProvider data_exclude_current_by_view
+	 */
+	public function test_exclude_current_by_view( $view, $queried_id, $expected ) {
+		$GLOBALS['post']                       = (object) array( 'ID' => '1337' );
+		$GLOBALS['aql_test_view']              = $view;
+		$GLOBALS['aql_test_queried_object_id'] = $queried_id;
+
+		$qpg = new Query_Params_Generator( array(), array( 'exclude_current' => true ) );
+		$qpg->process_all();
+
+		unset( $GLOBALS['post'], $GLOBALS['aql_test_view'], $GLOBALS['aql_test_queried_object_id'] );
+
+		$this->assertSame( $expected, $qpg->get_query_args()['post__not_in'] );
+	}
 }

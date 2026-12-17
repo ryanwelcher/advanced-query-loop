@@ -77,7 +77,8 @@ export const ExcludeCurrentPostToggle = ( {
 			__nextHasNoMarginBottom
 			label={ __( 'Exclude Current Post', 'advanced-query-loop' ) }
 			checked={ !! excludeCurrent }
-			disabled={ isDisabled() }
+			// A value that is already on can still be turned off.
+			disabled={ isDisabled() && ! excludeCurrent }
 			onChange={ ( value ) => {
 				setAttributes( {
 					query: {
@@ -89,7 +90,7 @@ export const ExcludeCurrentPostToggle = ( {
 			help={
 				isDisabled()
 					? __(
-							'This option is disabled for this template as there is no dedicated post to exclude.',
+							'This option has no effect on this template as there is no dedicated post to exclude.',
 							'advanced-query-loop'
 					  )
 					: __(

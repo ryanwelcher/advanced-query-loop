@@ -169,6 +169,7 @@ Advanced Query Loop is built with developers in mind:
 = 6.0.0 =
 * Hand the Exclude current post control over to core's Query Loop toggle (`excludeCurrent`) on WordPress 7.1+, migrating the legacy `exclude_current` setting automatically when a block is edited. The AQL toggle remains for older sites and for existing blocks that can't be migrated, such as those in synced patterns.
 * Keep exclusions core has already applied (its Exclude current toggle and exclude list) when AQL's Exclude posts or legacy Exclude current post controls are also set, instead of overwriting them.
+* Fix the legacy Exclude current post setting hiding an unrelated post on archive, search and latest posts templates.
 
 = 5.0.0 =
 * Bump Tested up to for WordPress 7.1.

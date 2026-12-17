@@ -39,13 +39,17 @@ trait Exclude_Current {
 		if ( true !== $exclude_current_post && is_numeric( $exclude_current_post ) && $exclude_current_post >= 1 ) {
 			$post_to_exclude = intval( $exclude_current_post );
 		} else {
-			// Try to get the queried object ID (frontend context)
-			if ( function_exists( 'get_queried_object_id' ) ) {
+			$is_listing = $this->is_listing_view();
+
+			// Try to get the queried object ID (frontend context). On a listing
+			// it's a term or author ID, which could match an unrelated post.
+			if ( ! $is_listing && function_exists( 'get_queried_object_id' ) ) {
 				$post_to_exclude = get_queried_object_id();
 			}
 
-			// Fallback to global $post (editor, unit tests, etc.)
-			if ( ! $post_to_exclude ) {
+			// Fallback to global $post (editor, unit tests, etc.). On a listing
+			// it's only the current post while the main loop is running.
+			if ( ! $post_to_exclude && ( ! $is_listing || in_the_loop() ) ) {
 				global $post;
 				if ( $post && isset( $post->ID ) ) {
 					$post_to_exclude = $post->ID;
@@ -58,5 +62,16 @@ trait Exclude_Current {
 		}
 
 		return $exclude_ids;
+	}
+
+	/**
+	 * Whether the main query is a list of posts (an archive, search results or
+	 * the latest posts), so the page itself has no current post.
+	 *
+	 * @return bool
+	 */
+	private function is_listing_view(): bool {
+		return function_exists( 'is_archive' )
+			&& ( is_archive() || is_search() || ( is_home() && is_front_page() ) );
 	}
 }
