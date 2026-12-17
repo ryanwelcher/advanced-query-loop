@@ -10,7 +10,7 @@ import './controls';
 import AQLIcon from '../components/icons';
 import AQLControls from '../slots/aql-controls';
 import AQLControlsInheritedQuery from '../slots/aql-controls-inherited-query';
-const AQL = 'advanced-query-loop';
+import { AQL } from '../constants';
 
 registerBlockVariation( 'core/query', {
 	name: AQL,

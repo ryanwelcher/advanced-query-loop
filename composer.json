@@ -24,7 +24,8 @@
 		"files": [
 			"includes/enqueues.php",
 			"includes/query-loop.php",
-			"includes/utilities.php"
+			"includes/utilities.php",
+			"includes/ai.php"
 		]
 	},
 	"require-dev": {
