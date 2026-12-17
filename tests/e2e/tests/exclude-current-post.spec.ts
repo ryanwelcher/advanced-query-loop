@@ -227,14 +227,16 @@ test.describe( 'Exclude Current Post - Frontend Rendering', () => {
 		await page.goto( postUrl! );
 		await page.waitForLoadState( 'networkidle' );
 
-		// Get all post titles in the query loop
-		const postLinksInLoop = page.locator(
-			'.wp-block-query .wp-block-post-title a'
-		);
+		// Scope to the first query loop, which is the AQL block. The theme may
+		// render its own loop, which can leave out the current post.
+		const postTitlesInAQL = page
+			.locator( '.wp-block-query' )
+			.first()
+			.locator( '.wp-block-post-title' );
 
-		await expect( postLinksInLoop.first() ).toBeVisible();
+		await expect( postTitlesInAQL.first() ).toBeVisible();
 
-		const displayedTitles = await postLinksInLoop.allTextContents();
+		const displayedTitles = await postTitlesInAQL.allTextContents();
 
 		// Verify "Main Post Without Exclusion" IS in the displayed titles
 		expect( displayedTitles ).toContain( 'Main Post Without Exclusion' );
@@ -293,14 +295,16 @@ test.describe( 'Exclude Current Post - Frontend Rendering', () => {
 		await page.goto( postUrl! );
 		await page.waitForLoadState( 'networkidle' );
 
-		// Get displayed titles
-		const postLinksInLoop = page.locator(
-			'.wp-block-query .wp-block-post-title a'
-		);
+		// Scope to the first query loop, which is the AQL block. The theme may
+		// render its own loop, which can leave out the current post.
+		const postTitlesInAQL = page
+			.locator( '.wp-block-query' )
+			.first()
+			.locator( '.wp-block-post-title' );
 
-		await expect( postLinksInLoop.first() ).toBeVisible();
+		await expect( postTitlesInAQL.first() ).toBeVisible();
 
-		const displayedTitles = await postLinksInLoop.allTextContents();
+		const displayedTitles = await postTitlesInAQL.allTextContents();
 
 		// Since exclude_current is OFF, the post should be included
 		expect( displayedTitles ).toContain( 'Toggle Test Post' );

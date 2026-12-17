@@ -12,11 +12,32 @@
 		display: none;
 	}
 
+	.components-form-token-field__input-container {
+		position: relative;
+	}
+
 	/*
 	 * Overlay the suggestions instead of pushing content down. An inline
 	 * list collapses on blur, which shifts everything below it between
 	 * mousedown and mouseup and swallows the click.
 	 */
+	.components-form-token-field__suggestions-list {
+		position: absolute;
+		z-index: 10;
+		top: 100%;
+		left: -1px;
+		right: -1px;
+		border: 1px solid #949494;
+		border-top: 0;
+		background: #fff;
+		box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+
+		// With only the hidden "No items found" row, it shows as a bare border.
+		&:not(:has(.components-form-token-field__suggestion:not(.is-empty))) {
+			display: none;
+		}
+	}
+
 	/*
 	 * These fields hold one token. Once it is set nothing more can be
 	 * picked, so keep the overlay from lingering over the controls below.
@@ -24,17 +45,6 @@
 	.components-form-token-field__input-container:has(.components-form-token-field__token)
 		.components-form-token-field__suggestions-list {
 		display: none;
-	}
-
-	.components-form-token-field__suggestions-list {
-		position: absolute;
-		z-index: 10;
-		left: 0;
-		right: 0;
-		border: 1px solid #949494;
-		border-top: 0;
-		background: #fff;
-		box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 	}
 }
 

@@ -111,7 +111,7 @@ class Placeholder_Resolver {
 		 * matches nothing. Return null, or leave $resolved untouched, for
 		 * a name you don't handle; the token is then left verbatim.
 		 *
-		 * @since 4.5.0
+		 * @since 6.0.0
 		 *
 		 * @param string|null $resolved The built-in resolution, or null for unknown names.
 		 * @param string      $name     The token name.
@@ -171,9 +171,9 @@ class Placeholder_Resolver {
 	/**
 	 * Format a relative date in the site's timezone.
 	 *
-	 * Falls back to UTC when WordPress is not loaded (unit tests).
+	 * Falls back to UTC when WordPress is not loaded.
 	 *
-	 * @param string $modifier A strtotime()-compatible modifier.
+	 * @param string $modifier 'now' or a whole-month offset such as '-3 months'.
 	 * @param string $format   A date() format. Defaults to Y-m-d.
 	 *
 	 * @return string
@@ -187,7 +187,13 @@ class Placeholder_Resolver {
 		} else {
 			$now = time();
 		}
-		return gmdate( $format, strtotime( $modifier, $now ) );
+		$date = strtotime( $modifier, $now );
+		// Month offsets overflow when the target month is too short (Dec 31
+		// minus 1 month is Dec 1). Step back to the target month's last day.
+		if ( gmdate( 'd', $date ) !== gmdate( 'd', $now ) ) {
+			$date = strtotime( 'last day of previous month', $date );
+		}
+		return gmdate( $format, $date );
 	}
 
 	/**
@@ -321,7 +327,7 @@ class Placeholder_Resolver {
 		/**
 		 * Filter the user-facing placeholder list shown in editor pickers.
 		 *
-		 * @since 4.5.0
+		 * @since 6.0.0
 		 *
 		 * @param array $list List of arrays with name, label, and description keys.
 		 */

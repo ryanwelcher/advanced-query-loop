@@ -211,6 +211,64 @@ left in the value verbatim.
 The `$context` array includes `post_id`, `post_type`, `post_parent_id`, `author_id`,
 `user_id`, `term_id`, `is_editor_preview`, `block_query`, and `inherited`.
 
+##### Handling a placeholder in your own code
+
+`aql_resolve_placeholder` can only swap a token for a single string. To turn a
+token into something else, such as a list of post IDs, skip the resolver and
+handle the token in `aql_query_vars` instead. Placeholders are resolved before
+`aql_query_vars` runs, and a token nobody resolves is left verbatim, so your
+callback receives `{aql:my_favorites}` exactly as stored.
+
+This example lists a "My Favorites" placeholder in the Meta Value menu, then
+replaces the clause that uses it with a `post__in` list read from user meta:
+
+```php
+// Show it in the editor's Meta Value menu. There is no resolver for it.
+add_filter(
+	'aql_placeholder_list',
+	function ( $list ) {
+		$list[] = array(
+			'name'        => 'my_favorites',
+			'label'       => __( 'My Favorites', 'my-plugin' ),
+			'description' => __( "Posts in the logged-in user's favorites.", 'my-plugin' ),
+		);
+		return $list;
+	}
+);
+
+// Replace the clause holding the token with a post__in list.
+add_filter(
+	'aql_query_vars',
+	function ( $query_args ) {
+		if ( empty( $query_args['meta_query'] ) ) {
+			return $query_args;
+		}
+		foreach ( $query_args['meta_query'] as $index => $clause ) {
+			if ( is_array( $clause ) && '{aql:my_favorites}' === ( $clause['value'] ?? '' ) ) {
+				unset( $query_args['meta_query'][ $index ] );
+				$favorites = get_user_meta( get_current_user_id(), 'favorite_posts', true );
+				// array( 0 ) matches nothing when the user has no favorites.
+				$query_args['post__in'] = $favorites ? array_map( 'absint', (array) $favorites ) : array( 0 );
+			}
+		}
+		return $query_args;
+	}
+);
+```
+
+In the editor, add a meta query clause with any meta key, then pick My
+Favorites as its value. Keep in mind:
+
+- Your callback has to replace the token. Until it does, the clause compares
+  against the literal `{aql:my_favorites}`, and a `NUMERIC` clause casts that
+  to `0`.
+- Removing a clause changes the meaning of an OR relation. The example suits
+  AND relations, or a query with a single clause.
+- The example only checks top-level conditions. A token inside a nested
+  condition group needs a recursive check.
+- In the editor preview, `get_current_user_id()` returns the user who is
+  editing, not a site visitor.
+
 ##### Placeholder-aware custom controls
 
 Custom SlotFill controls can reuse AQL's picker UI so their inputs accept
@@ -226,6 +284,35 @@ const { PlaceholderTextControl } = window.aql;
 />;
 ```
 
+To build your own picker instead, use the `usePlaceholders` hook. It returns the
+same list the menu shows, including anything added with `aql_placeholder_list`.
+Each item has a `name`, `label`, and `description`. Store the token as
+`{aql:name}`:
+
+```js
+const { usePlaceholders } = window.aql;
+const { SelectControl } = window.wp.components;
+
+const MyPlaceholderSelect = ( { value, onChange } ) => {
+	const placeholders = usePlaceholders();
+
+	return (
+		<SelectControl
+			label={ 'Dynamic value' }
+			value={ value }
+			options={ [
+				{ label: 'None', value: '' },
+				...placeholders.map( ( { name, label } ) => ( {
+					label,
+					value: `{aql:${ name }}`,
+				} ) ),
+			] }
+			onChange={ onChange }
+		/>
+	);
+};
+```
+
 Because resolution happens on the raw query attributes, any value your control
 stores in the block's `query` attribute supports placeholders automatically.
 
@@ -235,6 +322,11 @@ The **Enable caching** option keys its transients on the resolved query vars, so
 user-dependent placeholders like `{aql:user_id}` produce separate (correct) cache
 entries per user, and `{aql:current_date}` re-resolves within the one-hour cache
 lifetime at most one day behind.
+
+Avoid **Enable caching** with `{aql:current_datetime}`, `{aql:current_time}`, or
+`{aql:current_timestamp}`. Their values change every second, so the cache is almost
+never reused and page loads keep storing new transients. Use a token that changes
+less often, such as `{aql:current_date}` or `{aql:current_hour}`, or leave caching off.
 
 ### Tutorial
 
