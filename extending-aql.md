@@ -270,6 +270,8 @@ Favorites as its value. Keep in mind:
   to `0`.
 - Removing a clause changes the meaning of an OR relation. The example suits
   AND relations, or a query with a single clause.
+- The example only checks top-level conditions. A token inside a nested
+  condition group needs a recursive check.
 - In the editor preview, `get_current_user_id()` returns the user who is
   editing, not a site visitor.
 

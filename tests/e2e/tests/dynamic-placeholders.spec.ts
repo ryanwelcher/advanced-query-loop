@@ -47,7 +47,7 @@ test.describe( 'Dynamic placeholders', () => {
 		return blocks[ 0 ].attributes.query.meta_query.queries[ 0 ].meta_value;
 	};
 
-	test( 'inserts the Current Post ID token from the menu', async ( {
+	test( 'inserts the Current Post ID token from the picker', async ( {
 		page,
 		editor,
 	} ) => {
@@ -57,7 +57,7 @@ test.describe( 'Dynamic placeholders', () => {
 			.getByRole( 'button', { name: 'Insert dynamic value' } )
 			.click();
 		await page
-			.getByRole( 'menuitem', { name: /^Current Post ID/ } )
+			.getByRole( 'button', { name: 'Current Post ID', exact: true } )
 			.click();
 
 		expect( await getMetaValue( editor ) ).toEqual(
@@ -68,7 +68,7 @@ test.describe( 'Dynamic placeholders', () => {
 		).toHaveValue( '{aql:current_post_id}' );
 	} );
 
-	test( 'lists every built-in placeholder in the menu', async ( {
+	test( 'lists every built-in placeholder in its group', async ( {
 		page,
 	} ) => {
 		await addMetaQuery( page, 'any_key' );
@@ -76,43 +76,91 @@ test.describe( 'Dynamic placeholders', () => {
 		await page
 			.getByRole( 'button', { name: 'Insert dynamic value' } )
 			.click();
-		// Each item's text is its label followed by its description, so match
-		// each item, in order, on its label as a prefix.
-		const labels = [
-			'Current Post ID',
-			'Current Post Parent ID',
-			'Author ID',
-			'Logged-in User ID',
-			'Current Term ID',
-			'Current Date',
-			'Current Date (Compact)',
-			'Current Date and Time',
-			'Current Time',
-			'Current Timestamp',
-			'Current Year',
-			'Current Month',
-			'Current Day',
-			'Current Hour',
-			'Current Week',
-			'1 Month Ago',
-			'3 Months Ago',
-			'6 Months Ago',
-			'12 Months Ago',
-			'1 Month From Now',
-			'3 Months From Now',
-			'6 Months From Now',
-			'12 Months From Now',
-		];
+
+		const groups = {
+			'Content & users': [
+				'Current Post ID',
+				'Current Post Parent ID',
+				'Author ID',
+				'Logged-in User ID',
+				'Current Term ID',
+			],
+			'Current date & time': [
+				'Current Date',
+				'Current Date (Compact)',
+				'Current Date and Time',
+				'Current Time',
+				'Current Timestamp',
+				'Current Year',
+				'Current Month',
+				'Current Day',
+				'Current Hour',
+				'Current Week',
+			],
+			'Relative dates': [
+				'1 Month Ago',
+				'3 Months Ago',
+				'6 Months Ago',
+				'12 Months Ago',
+				'1 Month From Now',
+				'3 Months From Now',
+				'6 Months From Now',
+				'12 Months From Now',
+			],
+		};
+		for ( const [ group, labels ] of Object.entries( groups ) ) {
+			await expect(
+				page.getByRole( 'list', { name: group } ).getByRole( 'button' )
+			).toHaveText( labels );
+		}
+	} );
+
+	test( 'searches placeholders and inserts one by keyboard', async ( {
+		page,
+		editor,
+	} ) => {
+		await addMetaQuery( page, 'event_date' );
+
+		await page
+			.getByRole( 'button', { name: 'Insert dynamic value' } )
+			.click();
+		const picker = page.getByRole( 'dialog', {
+			name: 'Insert dynamic value',
+		} );
+		const search = picker.getByRole( 'searchbox', {
+			name: 'Search dynamic values',
+		} );
+		const status = picker.getByRole( 'status' );
+		await expect( search ).toBeFocused();
+
+		await search.fill( 'nothing matches this' );
+		await expect( status ).toHaveText( 'No matching values.' );
+
+		// "ACF" is only in the compact date's description.
+		await search.fill( 'acf' );
+		await expect( status ).toHaveText( '1 matching value.' );
 		await expect(
-			page.locator( '.components-dropdown-menu__menu [role="menuitem"]' )
-		).toHaveText(
-			labels.map(
-				( label ) =>
-					new RegExp(
-						`^${ label.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) }`
-					)
-			)
+			picker.getByRole( 'listitem' ).getByRole( 'button' )
+		).toHaveText( [ 'Current Date (Compact)' ] );
+
+		// Down arrow goes straight to the first result and describes it.
+		await search.fill( 'author' );
+		await page.keyboard.press( 'ArrowDown' );
+		const author = picker.getByRole( 'button', {
+			name: 'Author ID',
+			exact: true,
+		} );
+		await expect( author ).toBeFocused();
+		await expect( author ).toHaveAccessibleDescription(
+			'The author ID of the post being viewed.'
 		);
+		await expect(
+			picker.locator( '.aql-placeholder-picker__description' )
+		).toHaveText( 'The author ID of the post being viewed.' );
+
+		await page.keyboard.press( 'Enter' );
+		expect( await getMetaValue( editor ) ).toEqual( '{aql:author_id}' );
+		await expect( picker ).toBeHidden();
 	} );
 
 	test( 'stores a typed value with commas verbatim', async ( {
@@ -139,7 +187,7 @@ test.describe( 'Dynamic placeholders', () => {
 			.getByRole( 'button', { name: 'Insert dynamic value' } )
 			.click();
 		await page
-			.getByRole( 'menuitem', { name: /^Current Post ID/ } )
+			.getByRole( 'button', { name: 'Current Post ID', exact: true } )
 			.click();
 
 		expect( await getMetaValue( editor ) ).toEqual(
