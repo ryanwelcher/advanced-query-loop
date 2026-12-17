@@ -73,6 +73,15 @@ const INHERIT_EXCLUDED_CONTROLS = [
 ];
 
 /**
+ * Archive templates whose preview can't match the front end, because the
+ * term, author, or date isn't known until the archive is visited. Core
+ * already filters the preview for templates tied to one category, tag, or
+ * post type (e.g. `category-news`), so those are left out.
+ */
+const GENERIC_ARCHIVE_TEMPLATE =
+	/^(archive|category|tag|date|(author|taxonomy)(-.+)?)$/;
+
+/**
  * Trailing "AQL: Extensions" panel for third-party SlotFills.
  * Renders nothing when no fills are registered.
  *
@@ -173,14 +182,18 @@ const withAdvancedQueryControls = ( BlockEdit ) => ( props ) => {
 			<>
 				<BlockEdit { ...props } />
 				<InspectorControls>
-					<PanelBody>
-						<Notice status="info" isDismissible={ false }>
-							{ __(
-								'Editor previews cannot reflect the specific archive being viewed. Verify results on the front end.',
-								'advanced-query-loop'
-							) }
-						</Notice>
-					</PanelBody>
+					{ GENERIC_ARCHIVE_TEMPLATE.test(
+						props.context?.templateSlug ?? ''
+					) && (
+						<PanelBody>
+							<Notice status="info" isDismissible={ false }>
+								{ __(
+									'The posts shown here are a sample. On your site, this block shows posts from the archive being visited, with these settings applied.',
+									'advanced-query-loop'
+								) }
+							</Notice>
+						</PanelBody>
+					) }
 					<PostParametersControls { ...inheritProps } />
 					<TaxonomyQueryGroupControls { ...inheritProps } />
 					<MetaQueryGroupControls { ...inheritProps } />

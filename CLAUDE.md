@@ -95,7 +95,7 @@ Each trait in the Traits directory handles a specific query modification:
 - Uses `addFilter` on `editor.BlockEdit` to inject custom controls
 - Conditionally renders different control sets based on `query.inherit` attribute
 - When `inherit: false` - Shows the grouped panels (AQL: Post, Taxonomy, Meta, Date, Order by, Performance, Advanced) plus a trailing "AQL: Extensions" panel that renders only when at least one `AQLControls`/`AQLLegacyControls` fill is registered
-- When `inherit: true` - Shows a notice about archive previews, the same grouped panels minus the controls in `INHERIT_EXCLUDED_CONTROLS` (post types, include posts, exclude current post), and the same trailing "AQL: Extensions" panel, rendered only when at least one `AQLControlsInheritedQuery` fill is registered
+- When `inherit: true` - Shows the same grouped panels minus the controls in `INHERIT_EXCLUDED_CONTROLS` (post types, include posts, exclude current post), a notice about sample previews when editing a generic archive template, and the same trailing "AQL: Extensions" panel, rendered only when at least one `AQLControlsInheritedQuery` fill is registered
 - Builds `propsWithControls` passed to every component; extends the original block props with:
   - `allowedControls` — array of permitted control keys
   - `context.currentPostId` — numeric ID of the currently edited post/page (`0` in template context)

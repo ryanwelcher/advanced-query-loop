@@ -8,6 +8,8 @@ import { test, expect } from '../aql-fixtures';
  */
 import { insertAQL } from '../utils';
 
+const SAMPLE_PREVIEW_NOTICE = 'The posts shown here are a sample.';
+
 /**
  * Extracts the seeded post IDs, in render order, from the frontend query
  * loop. Titles read "Test Post - ID: NNN".
@@ -100,19 +102,53 @@ test.describe( 'Inherited queries', () => {
 		// insertAQL leaves the block on "Custom"; switch to inherit mode.
 		await page.getByRole( 'radio', { name: 'Default' } ).click();
 
-		// Scoped to the editor settings sidebar: the same notice text is
-		// also mirrored into the a11y-speak live region, which would
-		// otherwise make an unscoped getByText() match two elements.
 		const editorSettings = page.getByLabel( 'Editor settings' );
 
 		await expect( editorSettings.getByText( 'AQL: Meta' ) ).toBeVisible();
 		await expect(
 			editorSettings.getByText( 'AQL: Taxonomy' )
 		).toBeVisible();
+		// A post is not an archive, so the sample-preview notice is hidden.
 		await expect(
-			editorSettings.getByText(
-				'Editor previews cannot reflect the specific archive being viewed. Verify results on the front end.'
-			)
+			editorSettings.getByText( SAMPLE_PREVIEW_NOTICE )
+		).toHaveCount( 0 );
+	} );
+
+	test( 'generic archive templates explain that the preview is a sample', async ( {
+		page,
+		editor,
+		playground,
+		admin,
+	} ) => {
+		await playground.init( { page, editor } );
+		await admin.visitAdminPage( 'post-new.php' );
+		const theme = await page.evaluate(
+			async () =>
+				(
+					await ( window as any ).wp.data
+						.resolveSelect( 'core' )
+						.getCurrentTheme()
+				 ).stylesheet
+		);
+
+		await admin.visitSiteEditor( {
+			postId: `${ theme }//category`,
+			postType: 'wp_template',
+			canvas: 'edit',
+		} );
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Advanced Query Loop',
+			} )
+		);
+		await editor.openDocumentSettingsSidebar();
+
+		// Scoped to the sidebar: the notice is also mirrored into the
+		// a11y-speak live region.
+		await expect(
+			page
+				.getByLabel( 'Editor settings' )
+				.getByText( SAMPLE_PREVIEW_NOTICE )
 		).toBeVisible();
 	} );
 } );
